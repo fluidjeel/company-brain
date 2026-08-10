@@ -6,25 +6,34 @@
 }
 
 :root {
+  /* User-specified tokens */
   --bg: #0B1020;
-  --bg-alt: #0F1729;
-  --fg: #F8FAFC;
-  --fg-secondary: #94A3B8;
-  --fg-tertiary: #64748B;
   --surface: #111827;
-  --surface-elevated: #1A2332;
-  --border: #1E2D4A;
-  --border-light: #243450;
-  --accent: #6366F1;
-  --accent-soft: rgba(99,102,241,.12);
-  --accent-gradient: linear-gradient(135deg, #6366F1, #8B5CF6);
+  --surface-elevated: #1F2937;
+  --fg: #F8FAFC;
+  --fg-secondary: #CBD5E1;
+  --fg-tertiary: #94A3B8;
+  --accent-blue: #60A5FA;
+  --accent-violet: #8B5CF6;
+  --border: #334155;
+  --border-subtle: #1E2D4A;
   --success: #34D399;
   --warn: #FBBF24;
   --danger: #F87171;
-  --p1: #A78BFA; --p2: #60A5FA; --p3: #22D3EE;
-  --p4: #34D399; --p5: #FBBF24; --p6: #F87171;
-  --radius: 12px;
-  --radius-sm: 8px;
+
+  /* Plane colors */
+  --p1: #A78BFA; --p1-fill: rgba(167,139,250,.08);
+  --p2: #60A5FA; --p2-fill: rgba(96,165,250,.08);
+  --p3: #22D3EE; --p3-fill: rgba(34,211,238,.08);
+  --p4: #34D399; --p4-fill: rgba(52,211,153,.08);
+  --p5: #FBBF24; --p5-fill: rgba(251,191,36,.08);
+  --p6: #F87171; --p6-fill: rgba(248,113,113,.08);
+
+  /* SVG compatibility aliases */
+  --card: #111827;
+  --card-fg: #F8FAFC;
+  --muted: #1F2937;
+  --muted-fg: #94A3B8;
 }
 
 body {
@@ -33,12 +42,43 @@ body {
   font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  font-weight: 400;
+  line-height: 1.7;
 }
+
+h1, h2, h3, h4, h5, h6 { font-weight: 700; }
 
 ::-webkit-scrollbar { width: 0px; }
 html { scroll-behavior: smooth; }
 
-::selection { background: rgba(99,102,241,.3); color: #F8FAFC; }
+::selection { background: rgba(96,165,250,.25); color: #F8FAFC; }
+
+/* ═══════════ DIAGRAM SVG READABILITY ═══════════ */
+.diagram svg text {
+  fill: #F8FAFC;
+}
+.diagram svg .t-secondary {
+  fill: #CBD5E1;
+}
+.diagram svg .t-muted {
+  fill: #94A3B8;
+}
+.diagram svg path,
+.diagram svg line {
+  stroke: #475569;
+}
+.diagram svg rect[fill="var(--card)"],
+.diagram svg rect[fill="var(--muted)"] {
+  fill: #111827;
+}
+
+/* Section heading contrast */
+section h2 {
+  color: #F8FAFC;
+}
+section h3 {
+  color: #F8FAFC;
+}
 
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(24px); }
