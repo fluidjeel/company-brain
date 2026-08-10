@@ -1,0 +1,84 @@
+---
+title: "Enterprise Cognition Plane — The Shared Brain"
+plane: enterprise-cognition
+components: 9
+---
+
+## Why This Layer Exists
+
+Without a shared reasoning layer, every domain agent would implement its own retrieval logic, its own graph traversal, its own authorization checks, and its own response synthesis. You'd have 8 agents × 4 shared services = 32 redundant implementations, each with subtly different behavior, inconsistent security, and no shared learning.
+
+The Enterprise Cognition Plane is the **operating system for enterprise intelligence**. It provides shared services — retrieval, reasoning, orchestration, policy enforcement, context assembly — that every domain agent consumes through stable APIs. Agents become thin orchestrators. The brain does the heavy lifting.
+
+![Enterprise Cognition Overview](/images/04-enterprise-cognition.png)
+
+## What Value This Layer Brings
+
+**One place to optimize.** Retrieval quality improvements benefit every agent simultaneously. A better reranking model, a faster graph traversal, a more accurate intent classifier — one change, eight agents improved.
+
+**One place to secure.** Authorization, ACL trimming, data masking — implemented once in the Policy Agent, enforced for every query from every agent. No agent can accidentally (or maliciously) bypass security.
+
+**One place to observe.** Every retrieval, every synthesis, every policy decision emits telemetry from the same services with the same schema. Operational visibility without per-agent instrumentation.
+
+**Shared learning.** When the Incident Investigator validates an RCA and promotes it to Enterprise Memory, the Architecture Copilot can use that knowledge for future impact analyses. The brain learns once, benefits all.
+
+## The Internal Services
+
+### Planner/Router
+The entry point to the shared brain. Receives queries from domain agents, classifies intent using a fine-tuned Llama 3.1 8B model (P99 < 100ms), selects appropriate tools, and builds a structured execution graph. The plan is written to Temporal for durable execution — it survives agent crashes and resumes from the last checkpoint. If confidence is below 0.7, the Planner requests clarification rather than guessing.
+
+### Retrieval Strategist
+Executes parallel retrieval across five strategies simultaneously: BM25 lexical search (OpenSearch), dense vector search (Qdrant HNSW), graph traversal (Neo4j Cypher), SQL analytics (ClickHouse), and log/trace retrieval. Results are fused using Reciprocal Rank Fusion with source authority weighting, then reranked by a cross-encoder model (mxbai-rerank-base) for precision. Circuit breakers per strategy prevent one slow index from blocking the entire query.
+
+![Retrieval Strategist](/images/comp-retrieval-strategist.png)
+
+### Graph Reasoner
+Executes multi-hop traversals against the Neo4j knowledge graph. Translates natural language relationship questions ("What are ALL transitive dependencies of Payment API?") into optimized Cypher queries with depth limits (default 5 hops), cycle detection, and blast radius scoring. Precomputed joins for common paths (DEPENDS_ON transitive closure) reduce query-time traversal by 50-80%.
+
+![Graph Reasoner](/images/comp-graph-reasoner.png)
+
+### Context Assembler
+The 8-stage pipeline that transforms raw retrieval results into a token-budgeted, gap-repaired, structured Evidence Pack. This is the most sophisticated pipeline in the platform:
+
+![Context Assembler Pipeline](/images/comp-context-assembler.png)
+
+### Synthesis/Critic Agent
+Implements the Planner-Scorer adversarial pattern for hallucination reduction. The Synthesizer generates a response from evidence only. The Critic (a different model for adversarial diversity) verifies every factual claim against its source — classifying each as SUPPORTED, REFUTED, UNSUPPORTED, or PARTIAL. Unsupported claims trigger regeneration with stricter grounding (max 2 attempts). The final response includes per-claim confidence scores and citations.
+
+![Synthesis/Critic Loop](/images/comp-synthesis-critic.png)
+
+### Code Intelligence Agent
+Symbol-level code understanding powered by Zoekt (trigram-indexed repository search) and Tree-sitter (AST-level symbol extraction). Resolves function definitions, traverses call graphs, and finds API usage patterns across all indexed repositories. Enables "show me every caller of AuthService.verify() across 500+ repos" in under 2 seconds.
+
+### Observability Analyst
+Normalizes traces from heterogeneous sources (OTel, Dynatrace proprietary, custom formats) into a canonical model. Builds time-windowed service dependency graphs from runtime traces — this is the "ground truth" that the Architecture Copilot compares against declared architecture to detect drift. Performs error clustering via embedding similarity and statistical hotspot detection (p95 latency > 3σ from 7-day baseline).
+
+### Policy Agent
+The security enforcement point. Evaluates OPA/Cedar policies in three phases: pre-retrieval (can this principal query this domain?), post-retrieval (ACL trimming — unauthorized documents removed BEFORE the LLM sees them), and pre-delivery (does the response contain information that should have been trimmed?). This is the cardinal security rule: never rely on the LLM to hide unauthorized content.
+
+### Workflow Engine
+Temporal-based durable execution for all stateful agent workflows. Incident investigations, architecture impact analyses, drift detection scans — all run as Temporal workflows that survive restarts, failures, and deployments. Human-in-the-loop approval gates use Temporal's signal pattern — workflows wait efficiently for human action without polling.
+
+## Dependencies on Other Layers
+
+- **Depends on Knowledge Fabric:** Every retrieval strategy queries one or more fabric stores. The Graph Reasoner exclusively queries Neo4j. The Code Intelligence Agent queries Zoekt indexes.
+- **Depends on Systems of Record:** The Deep Search path bypasses indexes and queries source systems directly when freshness confidence is below threshold.
+- **Depends on Trust & Operations:** Policy Agent is the runtime enforcement arm of the Policy Engine. Every service emits OpenTelemetry spans consumed by the Observability Pipeline. Every decision is logged by the Audit Service.
+- **Depended on by Domain Intelligence Plane:** Every domain agent routes through this plane for all shared reasoning.
+
+## Context Assembly Pipeline in Detail
+
+The 8-stage pipeline is the platform's most sophisticated data processing chain:
+
+![Context Assembly Pipeline](/images/09-context-assembly.png)
+
+1. **Intent Analysis** (< 20ms): Confirms query intent classification and required context shape
+2. **Query Rewriting** (< 50ms): Generates 3-5 semantically varied rewrites targeting different retrieval strategies
+3. **Parallel Retrieval** (100-300ms): Dispatches all 5 strategies simultaneously via async gRPC
+4. **RRF Fusion** (< 30ms): Reciprocal Rank Fusion with source authority weighting — authoritative documents from official architecture docs outrank personal wiki pages regardless of keyword density
+5. **Cross-Encoder Reranking** (50-150ms): Precision boost — the reranker reads full document text for relevance scoring
+6. **Gap-Aware Assembly** (50-100ms): AdaGATE-inspired — detects information gaps, fires gap-anchored micro-queries, replaces low-utility evidence within budget
+7. **Token Budget Audit** (MUST PASS): Counts total tokens; if over budget, trims lowest-utility documents. If critical evidence would be removed, flags for budget expansion
+8. **Structured Evidence Pack** (< 10ms): Typed output with documents, graph results, analytics, identified gaps, and budget report
+
+The total P95 latency target for the full pipeline is under 800ms.

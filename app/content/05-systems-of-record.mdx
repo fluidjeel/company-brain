@@ -1,0 +1,57 @@
+---
+title: "Systems of Record — The Source Layer"
+plane: systems-of-record
+components: 8
+---
+
+## Why This Layer Exists
+
+The platform's cardinal rule for external systems: **augment, never replace.** Confluence, Jira, Git, Dynatrace, Splunk — these are authoritative systems with existing ownership, governance, access controls, and retention policies. The platform must never become a shadow IT replacement for any of them.
+
+Instead, each system gets a **connector** — an adapter that ingests data into the Knowledge Fabric while respecting the source system's rate limits, authentication, and data model. The source system remains the system of record. The platform is a consumer.
+
+![Systems of Record Overview](/images/06-systems-of-record.png)
+
+## What Value This Layer Brings
+
+**No workflow disruption.** Authors continue writing in Confluence. Developers continue committing to Git. SREs continue monitoring in Dynatrace. The platform ingests in the background — creators don't change their tools.
+
+**Preserved governance.** Source system ACLs are mapped to Knowledge Unit ACLs. A confidential Confluence page remains confidential in the brain. Jira tickets restricted to a project remain restricted.
+
+**Cross-system correlation.** The value isn't in replicating any single system — it's in connecting them. A deployment in Git (3 minutes ago) + a config change in Jira (yesterday) + a latency spike in Dynatrace (2 minutes ago) = one coherent incident timeline. No single source system can see this picture.
+
+## Connector Architecture
+
+Every connector follows the same adapter pattern:
+
+- **Real-time sync:** Webhook-triggered where supported (Confluence, Jira, Git), polling with checkpointing where not (Dynatrace, Splunk)
+- **Periodic full sync:** Weekly reconciliation to catch missed events and detect deletions
+- **Rate limiting:** Configurable with exponential backoff and checkpointing for resume
+- **ACL mapping:** Source permissions translated to KU ACL entries
+- **Publishing:** All ingested data goes to Kafka topics (raw.confluence, raw.jira, etc.) for processing by the unified ingestion pipeline
+
+![Data Pipeline](/images/comp-data-pipeline-detailed.png)
+
+## The Eight Connectors
+
+**Confluence:** Webhook for real-time page updates. Full page content with HTML-to-Markdown normalization. Attachment OCR via Tesseract. Page hierarchy preserved as graph edges. ACL extraction from space permissions and page restrictions.
+
+**Jira:** Incremental sync via `updatedSince` parameter. Issue links (blocks, relates to, duplicates) become graph edges. Comment threading preserved. Sprint and version metadata attached.
+
+**Git (GitHub/GitLab):** Clone-on-change via webhook — `git fetch` for changed branches only. Commit-to-file mapping via `git diff-tree`. Blame-to-symbol resolution for code ownership. PR metadata (title, description, reviewers) ingested as document chunks.
+
+**Dynatrace:** Trace pagination via API with time-window batching. Service graph (Smartscape topology) mapped to Knowledge Graph Service nodes. Cost guardrails — configurable max API calls per hour.
+
+**Splunk:** Saved search polling on schedule. Log sampling for high-volume sources (100% critical, 10% debug). Cost guardrails — search concurrency limits.
+
+**OpenTelemetry:** Streaming gRPC collector. Span normalization to canonical model. Service naming unification (multiple conventions → canonical name). Span deduplication.
+
+**CMDB:** CI relationship mapping to graph edges. Ownership reconciliation — CMDB owner compared with code authorship and documentation ownership. Conflicts flagged for manual resolution.
+
+**Data Warehouse:** Analytical query federation — the connector does NOT ingest the warehouse. Instead, it registers tables as queryable sources. SQL queries from the Retrieval Strategist are translated to the warehouse's dialect and executed live.
+
+## Dependencies on Other Layers
+
+- **Depends on:** Kafka Event Bus (Cross-Cutting) for event streaming. Ingestion Pipeline (Knowledge Fabric) for processing.
+- **Depended on by:** Knowledge Fabric — every KU originates from a connector in this plane.
+- **No dependency on:** Domain Intelligence, Enterprise Cognition — connectors publish data downstream, never query upstream.

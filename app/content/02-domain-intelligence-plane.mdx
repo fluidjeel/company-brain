@@ -1,0 +1,83 @@
+---
+title: "Domain Intelligence Plane — The Agent Layer"
+plane: domain-intelligence
+components: 8
+---
+
+## Why This Layer Exists
+
+A single AI model cannot be an expert in architecture, incidents, code, business analysis, executive communication, and workforce planning simultaneously. Yet most enterprise AI platforms try exactly this — one monolithic agent that does everything poorly.
+
+The Domain Intelligence Plane solves this through **specialization**. Each domain agent is an expert at one job. It maintains its own local memory (Mini-Memory) for session context, workflow checkpoints, and cached evidence — preventing expensive enterprise-wide retrieval for every follow-up question. Agents own local context; the Enterprise Cognition Plane owns shared reasoning and long-term knowledge. This separation is the "federated" part of Federated Cognition.
+
+![Domain Intelligence Overview](/images/03-domain-intelligence.png)
+
+## What Value This Layer Brings
+
+**Specialized expertise.** The Architecture Copilot understands dependency graphs. The Incident Investigator understands traces and logs. The Business Flow Analyzer understands capability-to-code mappings. Each agent thinks in its domain's native concepts.
+
+**Independent scaling.** If the Incident Investigator is overwhelmed during an outage, it scales independently — without affecting the Architecture Copilot or Code Assistant. Per-agent autoscaling via HPA based on queue depth.
+
+**Local memory efficiency.** Without Mini-Memory, every follow-up question would re-traverse the entire retrieval pipeline. With cached evidence and session context, follow-ups resolve in milliseconds from local Redis.
+
+**Clear governance boundaries.** Each agent has a defined autonomy level, tool access scope, and approval requirement. The Policy Agent enforces these boundaries — an agent can't access tools or data outside its scope.
+
+## The Agent Catalog
+
+### Architecture Copilot
+Answers questions about system dependencies, change impact, and architecture drift. When a developer asks "What breaks if I change the Payment API?", the Copilot queries the Graph Reasoner for transitive dependencies, retrieves documentation from the Knowledge Fabric, checks recent incidents from Enterprise Memory, and synthesizes an impact analysis with blast radius scoring, affected teams, and confidence levels. Default autonomy: Supervised. For nightly drift scans: Autonomous.
+
+![Architecture Copilot Workflow](/images/comp-architecture-copilot.png)
+
+### Incident Investigator
+Triggered by monitoring alerts via PagerDuty webhook. Correlates traces from Dynatrace/OTel, logs from Splunk, deployments from Git, and historical incidents from Enterprise Memory to produce a root cause analysis in under 60 seconds. The investigation follows a structured Temporal workflow: Triage → Deep Analysis → RCA Synthesis → Human Approval Gate → Jira Ticket Creation → Knowledge Promotion. Default autonomy: Supervised for P1/P2, Autonomous for P3/P4 with known patterns.
+
+![Incident Investigator Workflow](/images/comp-incident-investigator.png)
+
+### Business Flow Analyzer
+Traces business capabilities across the technology estate. Maps customer journeys to microservice architectures. Answers "How does the Order-to-Cash capability flow through our systems?" by traversing Capability → SUPPORTS → Service → DEPENDS_ON edges in the knowledge graph. Enables KPI impact analysis: "Changing the Payment API could affect checkout conversion rates through Payment Processing → Checkout Journey → Conversion Rate KPI."
+
+### Code Assistant
+Provides symbol-level code intelligence — function definitions, call graphs, API usage patterns — grounded in the actual enterprise codebase. Powers the "Explain with Enterprise Brain" action in IDE plugins. Uses Zoekt for trigram-indexed repository search and Tree-sitter for AST-level symbol extraction. Default autonomy: Assistive (information only, never modifies code).
+
+### Executive Briefing Agent
+Translates technical complexity into business-language summaries. Generates board-ready briefings with appropriate language, KPI context, and citation rigor. Or a meta-agent — it decomposes executive queries into sub-queries dispatched to other domain agents and synthesizes the results into audience-appropriate formats.
+
+### Skills Fitment Engine
+Maps team capabilities to technology portfolio requirements. When a modernization initiative is proposed, the engine analyzes: which teams own the affected services, what skills those teams have, what skills the modernization requires, and the gap between them. Scores are weighted: demonstrated skills from code contributions (0.5), declared skills from HR systems (0.3), inferred skills from work history (0.2).
+
+### Mini-Memory System
+Each agent's local storage layer, implemented as a per-agent Redis partition. Stores four categories: Session Context (conversation history, 24h TTL), Workflow Checkpoints (Temporal state snapshots, 30d TTL), Pending Approvals (human sign-off queue, 7d TTL), and Cached Evidence (retrieved evidence packs, 1h TTL invalidated by Kafka source-update events). Encryption: AES-256-GCM at rest, key per agent type, rotated weekly.
+
+![Mini-Memory Architecture](/images/comp-mini-memory.png)
+
+## Agent Autonomy Model
+
+Every agent operates at one of four autonomy levels, enforced by the Policy Agent:
+
+- **Assistive:** Provides information only. No actions taken. Example: Code Assistant answering a symbol lookup.
+- **Guided:** Suggests actions for human review. Example: Business Flow Analyzer recommending capability mapping updates.
+- **Supervised (DEFAULT):** Executes after human approval. Example: Incident Investigator creating a Jira ticket after SRE reviews the RCA.
+- **Autonomous:** Executes within pre-approved policy boundaries. Example: Architecture Copilot running nightly drift scans. High-impact autonomous actions require audit.
+
+## Dependencies on Other Layers
+
+- **Depends on Enterprise Cognition Plane:** Every agent routes through the Planner/Router for intent classification and execution planning. All retrieval goes through the Retrieval Strategist. All synthesis goes through Synthesis/Critic.
+- **Depends on Knowledge Fabric:** Agents access evidence through the shared retrieval pipeline, never directly.
+- **Depends on Trust & Operations:** Every agent action is authorized by the Policy Agent. Every response is logged by the Audit Service. Every workflow is observable through OpenTelemetry spans.
+
+## Incident Investigation End-to-End
+
+To understand how these agents work together, follow a complete incident:
+
+![Incident Investigation Flow](/images/10-incident-investigation.png)
+
+1. PagerDuty alert fires: "Payment API P99 latency > 2s"
+2. Incident Investigator triggers, checks Mini-Memory for related incidents
+3. Planner/Router builds execution plan: retrieve recent deployments + correlated traces + dependency graph
+4. Observability Analyst retrieves traces, identifies DB timeout pattern across 12 services
+5. Graph Reasoner traverses dependencies, finds deployment #8472 changed DB pool from 50→20 two minutes before spike
+6. Synthesis/Critic produces RCA with confidence scores and remediation recommendation
+7. RCA presented to on-call SRE for approval
+8. On approval, Jira ticket auto-created with full RCA attached
+9. Validated learning promoted to Enterprise Memory for future incident pattern matching

@@ -1,0 +1,68 @@
+---
+title: "Trust & Operations — The Governance Layer"
+plane: trust-operations
+components: 8
+---
+
+## Why This Layer Exists
+
+Most AI platforms treat security, observability, and evaluation as afterthoughts — features to be "added later." This is how enterprise AI projects fail compliance reviews, leak sensitive data, and degrade silently in production without anyone noticing until users complain.
+
+The Trust & Operations Plane inverts this. **Security, observability, and evaluation are embedded into the architecture from day one.** Every request passes through authentication, authorization, and audit checkpoints. Every component emits telemetry. Every response is evaluated for quality. Trust is not a feature — it is a construction property of the platform.
+
+![Trust & Operations Overview](/images/07-trust-operations.png)
+
+## The Cardinal Security Rule
+
+**Never rely on the LLM to hide unauthorized content after retrieval.**
+
+This rule drives the entire security architecture. If unauthorized content reaches the LLM's context window, it can leak — through paraphrasing, translation, summarization, or prompt injection. The LLM is an uncontrolled information channel. The ONLY safe approach is ACL trimming BEFORE the token buffer is assembled.
+
+## The Zero-Trust Retrieval Flow
+
+![Zero-Trust Retrieval](/images/08-zero-trust-retrieval.png)
+
+Every retrieval follows this sequence:
+
+1. **Pre-Retrieval Check:** The Policy Agent evaluates: is this principal allowed to query this domain? RBAC: role must match query type. ABAC: clearance level must meet sensitivity threshold. If denied, retrieval never happens.
+
+2. **Candidate Retrieval:** The Retrieval Strategist returns all matching documents — unfiltered by content ACLs. This is intentional: the Policy Agent, not the retriever, is the enforcement point.
+
+3. **ACL Trimming:** Each candidate document's ACL is evaluated against the principal. Documents classified: ALLOW (pass through), DENY (remove), MASK (pass through with PII/confidential fields redacted via Presidio). The LLM NEVER sees DENY documents. This is the single most important security mechanism in the entire platform.
+
+4. **Cache Segregation:** Retrieval caches are partitioned by clearance level. A developer (L2) and an architect (L4) querying the same thing hit different cache partitions — preventing cross-clearance leakage through cache timing.
+
+5. **Pre-Delivery Check:** Before the response reaches the user, a final scan checks: does the response contain information that should have been trimmed? (embedding similarity to denied documents). Does it contain unmasked PII? (regex + NER). Does it comply with the output format policy?
+
+6. **Immutable Audit:** Every access decision — allow, deny, mask — is logged with timestamp, principal, query hash, documents evaluated, documents allowed/denied/masked, and policy version. The audit log uses Merkle tree chaining for tamper detection. Retention: 7 years minimum.
+
+## The Evaluation Pipeline
+
+![Observability Architecture](/images/comp-observability.png)
+
+Quality evaluation is continuous and automated — not a periodic manual review:
+
+1. **Sampling:** 10% baseline of all responses + 100% of low-confidence responses routed to evaluation
+2. **Multi-Judge Scoring:** Three judge models from different providers (Claude Sonnet, GPT-4o, Gemini) independently score each response on groundedness, faithfulness, citation accuracy, and relevance
+3. **Calibrated Consensus:** Scores are aggregated with weighted consensus (weights from historical human agreement) and 95% confidence intervals. Single-judge unreliability (55-85% human agreement) is overcome through statistical aggregation
+4. **CI/CD Gate:** If overall pass rate drops below 90%, deployment is blocked. Free code metrics (tool success rate, exact match) run in CI/CD; LLM metrics run in quality gates
+5. **Drift Detection:** Three monitors run continuously — embedding drift (distribution shift), retrieval drift (Recall@k degradation), and agent behavior drift (tool selection changes, confidence calibration decay)
+
+## Observability Architecture
+
+Every component in every plane emits OpenTelemetry spans following GenAI semantic conventions. Spans are organized hierarchically: Request → Agent → Planner → Retrieval (with sub-spans per strategy) → Assembly → Synthesis → Policy → Response. Each span carries attributes: latency, token count, model ID, strategy type, documents processed, policy decision.
+
+Metrics are scraped by Prometheus with per-service RED dashboards (Rate, Errors, Duration) plus LLM-specific metrics (token usage, cost attribution, evaluation scores). Logs are structured JSON with trace correlation IDs, aggregated in Loki/OpenSearch.
+
+The AI platform IS a production system — and must be observable as one.
+
+## Dependencies on Other Layers
+
+The Trust & Operations Plane is unique: **it depends on nothing and is depended on by everything.** It is the side rail that spans all six planes simultaneously.
+
+- Every request passes through Identity & Auth before reaching any service
+- Every retrieval passes through the Policy Agent before any document reaches an LLM
+- Every response is evaluated by the Evaluation Pipeline
+- Every component emits telemetry consumed by the Observability Pipeline
+- Every significant action is logged immutably by the Audit Service
+- Drift Detection monitors degradation across all planes

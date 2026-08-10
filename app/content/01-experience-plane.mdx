@@ -1,0 +1,59 @@
+---
+title: "Experience Plane — The Interaction Layer"
+plane: experience
+components: 7
+---
+
+## Why This Layer Exists
+
+Every enterprise platform faces the same anti-pattern: business logic baked into user interfaces. When the UI framework changes, the entire application needs rewriting. When a new interaction channel is added (mobile app, IDE plugin, voice interface), the logic gets duplicated. When different teams build different surfaces, they implement different — and inconsistent — versions of the same capabilities.
+
+The Experience Plane solves this by being **deliberately thin**. Every surface is a stateless client. No retrieval logic lives here. No prompt templates. No workflow state. No enterprise knowledge. If you replace the Web UI with a new framework, the brain is completely untouched underneath.
+
+![Experience Plane Overview](/images/02-experience-plane.png)
+
+## What Value This Layer Brings
+
+**Surface independence.** The platform exposes the same capabilities whether accessed through a web dashboard, a VS Code extension, a REST API call, or an MCP-compatible AI client. The experience is tailored to the channel, but the underlying intelligence is identical.
+
+**Zero business logic leakage.** The cardinal rule: if code in this layer contains a prompt template, a retrieval query, or an agent workflow step — it's in the wrong place. Every surface delegates to the Domain Intelligence and Enterprise Cognition planes below.
+
+**Replaceable without brain surgery.** Swapping the Web UI from React to a new framework requires zero changes to any other plane. The API contracts remain stable.
+
+## How We Design This Layer
+
+### Component Architecture
+
+The Experience Plane has seven components, each serving a specific interaction pattern:
+
+**Web UI** — A React/Next.js dashboard for interactive exploration. It renders structured evidence packs (not raw text), displaying dependency graphs as interactive force-directed layouts and timelines as zoomable chronologies. Authenticates via OAuth2/OIDC against the enterprise identity provider. All requests flow through the API Gateway with bearer tokens.
+
+![Web UI Dashboard](/images/comp-web-ui.png)
+
+**IDE Plugins** — VS Code and JetBrains extensions for in-flow developer assistance. Developers right-click a symbol and select "Explain with Enterprise Brain" — the plugin resolves the symbol through the Code Intelligence Agent and returns documentation, ownership, dependencies, and recent incidents. The plugin implements incremental context retrieval: it sends the current file's AST path and git remote, never the entire codebase. Pre-commit impact analysis catches breaking changes before CI runs.
+
+**REST/GraphQL API Gateway** — The single entry point for all programmatic access. Deployed as a Kong Gateway cluster behind a cloud load balancer. Every request is authenticated via OAuth2 token introspection or JWT validation. The gateway enriches requests with principal context (user ID, roles, clearance level, tenant) and forwards to backend services. It implements rate limiting per principal with tiered quotas, circuit breaking (open circuit when error rate exceeds 50% over 30s), and centralized audit logging.
+
+![API Gateway Architecture](/images/comp-api-gateway.png)
+
+**MCP Server** — Exposes the enterprise brain as standardized Model Context Protocol tools. Any MCP-compatible AI client (Claude, ChatGPT, Gemini) can call `search_enterprise_knowledge`, `trace_business_flow`, `analyze_service_impact`, `retrieve_incident_history`, or `explain_code_symbol`. The MCP server implements OAuth2 with Device Code flow and PKCE per the June 2025 MCP security spec. It does NOT bypass any security layer — every tool call passes through the same Policy Agent and ACL filter as any other request.
+
+![MCP Server Architecture](/images/comp-mcp-server.png)
+
+**CLI + SDKs** — A single Go binary CLI and idiomatic SDKs in Python, Go, and TypeScript. These are the interfaces for CI/CD pipelines (pre-deployment impact analysis as a build step), infrastructure-as-code (Terraform providers querying the brain), and automation scripts. All handle authentication, retry with exponential backoff, streaming via async iterators, and local caching.
+
+**Notification Service** — Delivers proactive insights through webhooks, Slack, email, and in-app notifications. Architecture drift detected? The affected team lead gets a Slack message. RCA ready for review? The on-call SRE gets notified on their preferred channel. The service consumes events from Kafka, applies per-user delivery preferences, and batches low-priority notifications into digests.
+
+## Dependencies on Other Layers
+
+- **Depends on Domain Intelligence Plane:** Every surface routes to a domain agent. The Web UI doesn't retrieve knowledge — it asks the Architecture Copilot to do it.
+- **Depends on Trust & Operations Plane:** Every request is authenticated by the Identity & Auth Service. Every response passes through the Policy Agent before delivery.
+- **Does NOT depend on:** Knowledge Fabric, Systems of Record, or Enterprise Cognition directly. Surfaces never access these planes — they go through domain agents.
+
+## Guiding Principles for Implementation
+
+1. **Stateless surfaces.** If a server restart loses user data, the surface is doing something wrong. All state belongs in Mini-Memory or Enterprise Memory.
+2. **API-first, UI-second.** Every feature ships as an API endpoint first. The UI is a consumer of that endpoint — never the only way to access a capability.
+3. **Streaming by default.** Long-running agent responses stream token-by-token. No user waits for a spinner while the brain thinks.
+4. **Citation transparency.** Every response includes clickable source citations. Users can verify every claim by following the link to the original Confluence page, Jira ticket, or code file.
+5. **Channel-appropriate UX.** The IDE plugin is terse and code-focused. The executive dashboard is visual and KPI-oriented. The CLI is structured JSON. Same brain, different presentation.

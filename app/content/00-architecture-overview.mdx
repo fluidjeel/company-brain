@@ -1,0 +1,81 @@
+---
+title: "The Enterprise Cognition Platform"
+plane: overview
+components: 0
+---
+
+## Why This Platform Needs to Exist
+
+Every enterprise today is drowning in fragmented knowledge. Architecture decisions live in Confluence. Bugs are tracked in Jira. Code lives in GitHub. Production telemetry streams through Dynatrace and Splunk. Your best engineers carry critical context in their heads — and it walks out the door when they leave.
+
+When an incident hits, an SRE spends 30+ minutes jumping between 4 different tools to piece together what happened. When an architect proposes a change, they can't confidently answer "what will break?" When a product manager asks "which teams own the services involved in the checkout flow?" — nobody can answer without a chain of Slack messages.
+
+**This isn't a search problem. It's a cognition problem.** The knowledge exists, but it's trapped in silos with no connecting tissue. Traditional enterprise search and basic RAG systems fail because they treat all information as static text and every user as an identical consumer.
+
+![Architecture Overview](/images/01-architecture-overview.png)
+
+## What This Platform Does
+
+The Enterprise Cognition Platform is **not a chatbot**. It is a federated intelligence substrate — an operating system for enterprise knowledge — that connects to all your existing tools, builds a living map of how everything relates, and makes that map queryable by both humans and autonomous AI agents through any interface: IDE plugins, APIs, dashboards, or MCP-compatible AI clients.
+
+It answers questions like:
+- *What systems are impacted if we change the Payment API?*
+- *How does the Order-to-Cash business capability flow across our microservices?*
+- *Which incidents in the last quarter affected the customer authentication journey?*
+- *What undocumented dependencies exist between the Fraud Detection and Billing services?*
+- *Which teams have the skills required for our Java 21 modernization initiative?*
+
+Every answer is grounded in enterprise evidence — retrieved from your actual systems, not hallucinated — with citations tracing back to the source document, graph edge, or telemetry record.
+
+## The Six-Plane Architecture
+
+The platform follows a **Federated Cognition Architecture** with six clearly separated planes. Each plane scales independently, has explicit interface boundaries, and can be evolved without cascading changes to other layers.
+
+![Low-Level Design Panoramic](/images/lld-panoramic-system-design.png)
+
+### How the Layers Depend on Each Other
+
+Each layer builds on the one below — but the dependency flows both ways:
+
+- **Experience Plane** depends on Domain Intelligence for agent routing, and on Trust & Operations for authentication on every request
+- **Domain Intelligence Plane** depends on Enterprise Cognition for all shared reasoning, Knowledge Fabric for evidence retrieval, and Trust & Operations for policy enforcement on every agent action
+- **Enterprise Cognition Plane** depends on Knowledge Fabric for all data access, Systems of Record for deep search fallback, and Trust & Operations for authorization, observability, and audit
+- **Knowledge Fabric** depends on Systems of Record as data sources, and Trust & Operations for ACL enforcement and lineage tracking
+- **Systems of Record** are independent — the platform augments them, never replaces them
+- **Trust & Operations** spans all planes simultaneously — every request, retrieval, and response passes through its governance checkpoints
+
+### Guiding Principles
+
+**Graph-First Enterprise Memory.** Relationships are first-class entities stored in a Neo4j knowledge graph. Vectors complement the graph for semantic recall — they do not replace it. The graph is the source of truth for how systems, teams, capabilities, and knowledge connect. Gartner predicts 50% of agent systems will use graph-based context by 2028.
+
+**Retrieval Before Generation.** Every claim in every response must be traceable to retrieved evidence. The platform's 8-stage context assembly pipeline ensures no assertion reaches the user without a verified source citation. When evidence is insufficient, the platform says so honestly — rather than fabricating plausible-sounding filler.
+
+**API-First Design.** Every capability — from dependency mapping to incident investigation to business flow analysis — is consumable programmatically through REST APIs, GraphQL, MCP tools, and language SDKs. No capability is exclusive to any single surface.
+
+**Federated Cognition.** Domain agents own local context and workflows through isolated Mini-Memory. The Enterprise Cognition Plane owns shared reasoning and long-term Enterprise Memory. This separation prevents the agent sprawl and governance chaos that plague monolithic AI architectures.
+
+**Trust by Construction.** Authorization, audit, and evaluation are embedded into the platform architecture — not retrofitted as an afterthought. Zero-trust retrieval ensures no unauthorized document ever reaches an LLM context window. Every access decision is logged immutably with Merkle chain tamper detection.
+
+**Continuous Learning.** Validated operational outcomes and human feedback improve the knowledge fabric over time. Drift detection continuously monitors embedding distributions, retrieval quality, and agent behavior — catching degradation before users notice.
+
+## The Protocol Stack: MCP + A2A
+
+The platform implements two complementary open protocols that together form the emerging standard for AI agent interoperability:
+
+**MCP (Model Context Protocol)** connects agents to tools and data. Created by Anthropic with 97M+ monthly SDK downloads as of 2026, it is the de facto standard for how AI systems consume capabilities. Our MCP Server exposes the enterprise brain as standardized tools — `search_enterprise_knowledge`, `trace_business_flow`, `analyze_service_impact` — consumable by any MCP-compatible client.
+
+**A2A (Agent-to-Agent Protocol)** connects agents to other agents. Donated to the Linux Foundation by Google with 150+ supporting organizations and v1.0 with signed Agent Cards and OAuth2, it enables our internal agent mesh — domain agents discover each other, negotiate capabilities, and delegate tasks without hardcoded integrations.
+
+Together, MCP (vertical: agent↔tools) and A2A (horizontal: agent↔agent) form what analysts call the "TCP/IP for AI agents."
+
+## Implementation Roadmap
+
+The platform is designed for incremental delivery over 12+ months:
+
+- **Phase 1 (0–3 months):** Confluence, Jira, and Git connectors; hybrid retrieval MVP; basic Architecture Copilot for dependency mapping
+- **Phase 2 (3–6 months):** Neo4j knowledge graph; code intelligence; VS Code extension; automated evaluation pipeline
+- **Phase 3 (6–9 months):** Dynatrace and Splunk ingestion; Incident Investigator with automated RCA; Business Flow Analyzer
+- **Phase 4 (9–12 months):** Executive Briefing agent; Skills Fitment; governance hardening; autonomous workflows
+- **Phase 5 (12+ months):** Predictive insights; multi-region deployment; cross-organization agent coordination via A2A
+
+Each phase delivers independently valuable capabilities. Phase 1 alone provides architecture Q&A, dependency mapping, and IDE code understanding.

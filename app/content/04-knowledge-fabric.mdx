@@ -1,0 +1,80 @@
+---
+title: "Knowledge Fabric — The Memory Layer"
+plane: knowledge-fabric
+components: 13
+---
+
+## Why This Layer Exists
+
+Enterprise knowledge is heterogeneous. A single retrieval strategy cannot serve all query types. Keyword search finds exact API names but misses semantic relationships. Vector search finds similar concepts but can't traverse dependency chains. Graph traversal finds connections but can't do fuzzy semantic matching. SQL queries aggregate metrics but can't understand natural language.
+
+Most enterprise AI platforms rely on a single vector database and call it "enterprise search." This fails the moment someone asks a relationship question — "Which teams own the services that depend on this API?" — because vectors don't encode relationships.
+
+The Knowledge Fabric solves this through **multi-representation storage**. Every piece of enterprise knowledge exists in seven complementary forms simultaneously. The right representation is used for the right query type.
+
+![Knowledge Fabric Overview](/images/05-knowledge-fabric.png)
+
+## The Knowledge Unit — Canonical Data Object
+
+Every ingested artifact becomes a Knowledge Unit (KU) — a structured object with seven representations:
+
+![Knowledge Unit Schema](/images/comp-knowledge-unit.png)
+
+A KU contains: **Content** (raw and normalized text), **Metadata** (ACLs, ownership, timestamps, authority scores), **Entities** (extracted people, teams, services, APIs), **Relationships** (DEPENDS_ON, CALLS, OWNS, SUPPORTS edges with confidence scores), **Embeddings** (dense, sparse, and ColBERT vectors with model version tags), **Lineage** (provenance graph tracking every transformation), and **Quality Score** (aggregate of freshness, completeness, authority, and accuracy).
+
+## The Seven Stores
+
+![Retrieval Mechanism](/images/comp-retrieval-mechanism.png)
+
+**Vector Store (Qdrant)** — Dense embeddings for semantic similarity. HNSW index with scalar quantization for memory efficiency. Per-tenant collections with metadata filtering. "Find me content conceptually similar to this architecture decision."
+
+**Knowledge Graph (Neo4j)** — Entities and relationships as first-class objects. 13 entity types (Service, API, Team, Person, BusinessCapability, Incident, Deployment, Document, JiraIssue, Repository, CodeSymbol, Database, KPI) with 8 relationship types (DEPENDS_ON, CALLS, OWNS, SUPPORTS, AFFECTED_BY, DEPLOYED_WITH, DOCUMENTED_IN, IMPLEMENTS). Precomputed transitive closure for common paths refreshed on write. "What are ALL services that depend on Payment API, transitively?"
+
+**Lexical Index (OpenSearch)** — BM25 full-text search with field boosting (title 3×, headings 2×), freshness decay (Gaussian, 30d scale), and per-source-type analyzers. "Find exact mentions of Payment API v2.3.1 in architecture documentation."
+
+**Document Store (S3/MinIO)** — Canonical source content with versioning. Every citation links back to the original document. Enables reprocessing when chunking or embedding strategies change.
+
+**Metadata Store (PostgreSQL)** — Structured metadata for fast indexed lookups: ACLs, ownership, quality scores, authority weights, freshness timestamps. Queried by the Policy Agent for authorization decisions.
+
+**Feature Store (Redis)** — ML ranking features, real-time counters, and cache-warm signals. Authority scores, query frequency patterns, and user engagement metrics for ranking optimization.
+
+**Lineage Store (Iceberg)** — Immutable provenance tracking. Which source document produced which KU, through which transformations, at what time. Full audit trail for compliance.
+
+## Content-Aware Chunking Strategy
+
+Different sources require different chunking approaches:
+
+![Chunking Strategy](/images/comp-chunking-strategy.png)
+
+- **Confluence:** Heading-aware semantic chunks (200-800 tokens). Section boundaries are natural delimiters.
+- **Code:** Function/class-level chunks preserving compile-unit integrity. Splitting mid-function breaks AST coherence.
+- **API Specs:** Endpoint-level chunks. Each endpoint is a self-contained contract.
+- **Logs:** Time-window chunks (30s-5min). Temporal proximity preserves causal event chains.
+- **Traces:** Span-path chunks. Splitting along span boundaries preserves the causal call chain.
+- **Runbooks:** Procedure-step chunks. Each step has pre/post conditions.
+
+**Hierarchical chunking** enables coarse-to-fine retrieval: Document Summary (200 tokens, coarse intent match) → Section Chunk (500 tokens, topic-level) → Passage Chunk (150 tokens, fine-grained evidence).
+
+## The Ingestion Pipeline
+
+All data flows through an event-driven Kafka-based pipeline:
+
+![Data Pipeline](/images/comp-data-pipeline-detailed.png)
+
+1. **Connectors** publish raw data to Kafka topics (raw.confluence, raw.jira, raw.git, etc.)
+2. **Parse & Normalize:** Format conversion (HTML→Markdown, binary→text via Tika), language detection, sanitization
+3. **Content-Aware Chunking:** Per-source strategy selection with overlap control
+4. **Entity Extraction:** spaCy transformer NER with custom enterprise entity types, confidence threshold 0.7
+5. **Relationship Extraction:** Pattern-based (explicit "X depends on Y") + ML-based (implicit relationships), deduplication via relationship hashing
+6. **Embedding Generation:** Batched with model version tagging (text-embedding-3-large or voyage-2)
+7. **Multi-Store Index:** Simultaneous writes to all 7 stores with transactional consistency via Kafka idempotent consumers
+8. **Quality Scoring:** Freshness, completeness, authority, and accuracy metrics per KU
+9. **Lineage Recording:** Immutable provenance graph tracking every transformation
+
+![Ingestion Pipeline](/images/comp-ingestion-pipeline.png)
+
+## Dependencies on Other Layers
+
+- **Depends on Systems of Record:** All data originates from connectors in Plane 5. The Knowledge Fabric is a processed representation, not the authoritative source.
+- **Depends on Trust & Operations:** ACL enforcement on every KU. Lineage tracking feeds the Audit Service. Quality scores feed the Evaluation Pipeline.
+- **Depended on by Enterprise Cognition Plane:** Every retrieval strategy reads from one or more fabric stores. No other plane accesses data stores directly.
