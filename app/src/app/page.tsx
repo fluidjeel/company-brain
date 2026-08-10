@@ -19,6 +19,7 @@ export default function Home() {
           </div>
           <div className="hidden md:flex items-center gap-8">
             <NavLink href="#why">Why</NavLink>
+            <NavLink href="#reference">Reference</NavLink>
             <NavLink href="#architecture">Architecture</NavLink>
             <NavLink href="#journey">Request Journey</NavLink>
             <NavLink href="#fabric">Knowledge Fabric</NavLink>
@@ -104,6 +105,165 @@ export default function Home() {
                 <p className="text-[#94A3B8] text-sm leading-relaxed">{a.desc}</p>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ═══════════════ COMPONENT REFERENCE & FLOWS ═══════════════ */}
+      <section id="reference" className="py-24 lg:py-32">
+        <div className="max-w-[1400px] mx-auto px-6 lg:px-12">
+          <div className="max-w-[720px] mb-12">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#6366F1]/10 border border-[#6366F1]/20 text-[#A78BFA] text-xs font-semibold mb-6 tracking-wide uppercase">Platform Reference</div>
+            <h2 className="text-4xl lg:text-5xl font-extrabold tracking-tight text-white mb-6">Every component, explained</h2>
+            <p className="text-lg text-[#94A3B8] leading-relaxed">Before diving into architecture, understand what each piece does and why it exists. Then see how they work together in two complete enterprise flows.</p>
+          </div>
+
+          {/* ── Component Reference Grid ── */}
+          <div className="space-y-8 mb-16">
+            {[
+              { plane: 'Experience Plane', color: '#A78BFA', comps: [
+                { name: 'Web UI', role: 'Browser dashboard for interactive exploration. Renders structured evidence packs — dependency graphs, timelines, citations — not raw text.' },
+                { name: 'IDE Plugins', role: 'VS Code & JetBrains extensions. Right-click a symbol → "Explain with Enterprise Brain." Pre-commit impact analysis catches breaking changes before CI.' },
+                { name: 'API Gateway', role: 'Single entry point (Kong). Authenticates every request via OAuth2/JWT. Rate limiting, circuit breaking, centralized audit logging.' },
+                { name: 'MCP Server', role: 'Exposes enterprise brain tools to external AI clients (Claude, ChatGPT, Gemini) via the Model Context Protocol. Same security as any other surface.' },
+                { name: 'CLI + SDKs', role: 'Go binary + Python/Go/TypeScript SDKs for CI/CD pipelines, Terraform providers, and automation scripts.' },
+                { name: 'Notifications', role: 'Proactive alerts via webhooks, Slack, email. Architecture drift detected → team lead notified. RCA ready → on-call SRE alerted.' },
+              ]},
+              { plane: 'Domain Intelligence Plane', color: '#60A5FA', comps: [
+                { name: 'Architecture Copilot', role: 'Impact analysis, dependency mapping, drift detection. Answers: "What breaks if we change this API?" Autonomy: Supervised (default), Autonomous (nightly scans).' },
+                { name: 'Incident Investigator', role: 'Triggered by PagerDuty. Correlates traces, logs, deployments. Produces RCA in <60s. Creates Jira ticket after SRE approval.' },
+                { name: 'Business Flow Analyzer', role: 'Traces business capabilities across microservices. Maps customer journeys to technical dependencies. KPI impact analysis.' },
+                { name: 'Code Assistant', role: 'Symbol-level code intelligence across all repositories. Knows every caller of every function. Powers the IDE "Explain" action.' },
+                { name: 'Executive Briefing', role: 'Translates technical complexity into business terms. Board-ready summaries with KPI context and citations.' },
+                { name: 'Skills Fitment', role: 'Maps team capabilities to modernization needs. Weighted scoring: code contributions (0.5) + HR data (0.3) + work history (0.2).' },
+                { name: 'Mini-Memory', role: 'Per-agent local storage (Redis). Session context (24h TTL), workflow checkpoints (30d), pending approvals (7d), cached evidence (1h, invalidated by Kafka).' },
+              ]},
+              { plane: 'Enterprise Cognition Plane', color: '#22D3EE', comps: [
+                { name: 'Planner / Router', role: 'Classifies intent (fine-tuned Llama 3.1 8B, P99 <100ms). Builds structured execution graph. Writes plan to Temporal for durable execution.' },
+                { name: 'Retrieval Strategist', role: '5 parallel strategies: BM25 (OpenSearch), dense vector (Qdrant), graph traversal (Neo4j), SQL (ClickHouse), log/trace. Fused with RRF + authority weighting.' },
+                { name: 'Graph Reasoner', role: 'Multi-hop Neo4j traversals. Precomputed transitive closure for DEPENDS_ON. Blast radius scoring. Cycle detection.' },
+                { name: 'Context Assembler', role: '8-stage pipeline: Intent → Rewrite → Retrieve → Fuse → Rerank → Gap Repair (AdaGATE) → Token Budget Audit → Structured Evidence Pack.' },
+                { name: 'Synthesis / Critic', role: 'Planner-Scorer adversarial loop. Synthesizer generates from evidence. Critic (different model) verifies every claim. Unsupported claims trigger regeneration (max 2 attempts).' },
+                { name: 'Policy Agent', role: 'Three-phase security: pre-retrieval (can this principal query?), post-retrieval (ACL trim — remove unauthorized docs BEFORE LLM), pre-delivery (content scan).' },
+                { name: 'Workflow Engine', role: 'Temporal-based durable execution. Workflows survive crashes, restarts, deployments. Human-in-the-loop via signal pattern (no polling).' },
+              ]},
+              { plane: 'Knowledge Fabric', color: '#34D399', comps: [
+                { name: 'Vector Store (Qdrant)', role: 'Dense embeddings for semantic similarity. HNSW index with quantization. Per-tenant collections.' },
+                { name: 'Knowledge Graph (Neo4j)', role: 'Entities + relationships as first-class objects. 13 node types, 8 relationship types. Source of truth for structural queries.' },
+                { name: 'Lexical Index (OpenSearch)', role: 'BM25 full-text search. Field boosting (title 3×). Freshness decay (Gaussian, 30d). Per-source analyzers.' },
+                { name: 'Document Store (S3)', role: 'Canonical source content with versioning. Every citation links to original document. Enables reprocessing.' },
+                { name: 'Metadata Store (PostgreSQL)', role: 'Structured metadata: ACLs, ownership, quality scores, authority weights. Fast indexed lookups for policy decisions.' },
+                { name: 'Lineage Store (Iceberg)', role: 'Immutable provenance tracking. Which source → which KU → which transformations → which time. Full audit trail.' },
+              ]},
+              { plane: 'Trust & Operations', color: '#F87171', comps: [
+                { name: 'Identity & Auth', role: 'OAuth2/OIDC SSO. JWT (RS256, 1h expiry). Service-to-service mTLS via SPIFFE/SPIRE. Token propagation across all services.' },
+                { name: 'Policy Engine (OPA/Cedar)', role: 'Policy-as-code (Rego). Git-based CI/CD. Sidecar deployment — sub-5ms evaluation, no network call. Fails CLOSED.' },
+                { name: 'ACL Filter', role: 'Document-level access control. Evaluates every candidate document against principal. ALLOW / DENY / MASK classification.' },
+                { name: 'Audit Service', role: 'Immutable append-only log. Merkle tree chaining for tamper detection. 7-year retention. SOC 2, HIPAA, GDPR compliant.' },
+                { name: 'Evaluation Pipeline', role: '3 judge models (Claude, GPT-4o, Gemini). Calibrated weighted consensus with 95% CI. CI/CD gates block quality regressions.' },
+                { name: 'Drift Detection', role: 'Three monitors: embedding drift (distribution shift), retrieval drift (Recall@k degradation), agent behavior drift (tool selection changes).' },
+              ]},
+            ].map((plane, pi) => (
+              <div key={pi}>
+                <h3 className="text-lg font-bold mb-4 flex items-center gap-2" style={{color: plane.color}}>
+                  <span className="w-2 h-2 rounded-full" style={{backgroundColor: plane.color}}/>
+                  {plane.plane}
+                </h3>
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {plane.comps.map((c, ci) => (
+                    <div key={ci} className="p-4 rounded-xl bg-[#111827] border border-[#1E2D4A] hover:border-[#334155] transition-colors">
+                      <div className="text-white font-semibold text-sm mb-1">{c.name}</div>
+                      <div className="text-[#94A3B8] text-xs leading-relaxed">{c.role}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* ── Flow 1: Knowledge Creation Pipeline ── */}
+          <div className="mb-16">
+            <div className="max-w-[720px] mb-10">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#34D399]/10 border border-[#34D399]/20 text-[#34D399] text-xs font-semibold mb-6 tracking-wide uppercase">Flow 1 · Background Pipeline</div>
+              <h2 className="text-3xl lg:text-4xl font-extrabold tracking-tight text-white mb-4">How raw enterprise data becomes trusted organizational memory</h2>
+              <p className="text-[#94A3B8] leading-relaxed">This pipeline runs continuously in the background. It is the foundation of the entire platform — converting raw systems into a governed, trust-weighted, semantically connected knowledge fabric. Mental model: <span className="text-[#CBD5E1] font-medium">Raw systems → Structured knowledge → Connected graph → Searchable memory → Future-ready intelligence</span>.</p>
+            </div>
+            <div className="space-y-3">
+              {[
+                ['1. Source Systems', 'Confluence, Jira, Git, Dynatrace, Splunk, OTel, CMDB, Data Warehouse. Original enterprise truth. No AI processing yet. Establishes provenance root for every future answer.'],
+                ['2. Ingestion (Connectors)', 'REST APIs, webhooks, Git scanners, Kafka consumers, file watchers. Converts isolated systems into a unified ingestion stream while preserving source identity and change history.'],
+                ['3. Validate & Clean', 'Removes corrupted documents, normalizes encodings, validates required fields, deduplicates, repairs malformed JSON/YAML. Poor input propagates errors through the entire pipeline.'],
+                ['4. Transform & Canonicalize', 'Converts source-specific formats into a common representation. Confluence HTML → structured sections. Git repo → file/class/function objects. Dynatrace trace → service interaction events.'],
+                ['5. Entity Extraction', 'Identifies services, APIs, databases, teams, epics, applications, environments, capabilities, customer journeys. Entities become graph anchors. Confidence scores attached.'],
+                ['6. Relationship Extraction', 'Discovers DEPENDS_ON, CALLS, OWNS, IMPLEMENTS, SUPPORTS, AFFECTED_BY edges. Enables multi-hop reasoning: "Which customer journeys are affected if FraudService fails?"'],
+                ['7. Context-Aware Chunking', 'Splits by semantic boundaries (headings, procedures, tables, code blocks, API boundaries) — not arbitrary token windows. Good chunk boundaries dramatically improve retrieval precision.'],
+                ['8. Embedding Generation', 'Vector representations for each chunk. "Payment orchestration redesign" and "Checkout modernization initiative" receive nearby vectors despite different wording.'],
+                ['9. Metadata Enrichment', 'Adds application, capability, team, environment, sensitivity classification, owner, freshness timestamp. Enables filtered retrieval: "only production, only checkout domain."'],
+                ['10. Entity Resolution', 'Merges duplicates — CheckoutService / checkout-service / CHKOUT-SVC → single canonical entity. Prevents fragmented graphs and inconsistent answers.'],
+                ['11. Taxonomy & Ontology Alignment', 'Maps entities to enterprise vocabularies. CheckoutService → Capability: Checkout. FraudService → Capability: Risk Management. Enables cross-team reasoning.'],
+                ['12. Relationship Builder', 'Combines evidence from docs, code, API contracts, and telemetry. Runtime-confirmed edges get highest weight. Builds graph from reality, not only documented intent.'],
+                ['13. Quality Check & Governance', 'Minimum text quality, entity confidence thresholds, embedding success, ACL propagation, lineage completeness, PII detection. Prevents bad knowledge from entering memory.'],
+                ['14. Publish to Knowledge Fabric', 'Writes to all 7 stores simultaneously. This is where ingested data becomes reusable enterprise memory — available for any current or future use case.'],
+                ['15. Build Retrieval Indexes', 'Creates optimized indexes: vector (semantic search), BM25 (exact search), metadata (filtered search). Future query for "E123" uses lexical; "checkout modernization" uses vector.'],
+                ['16. Long-Term Memory Curation', 'Promotes durable knowledge: architectural decisions, migration patterns, operational playbooks, capability ownership. Separates enduring from transient.'],
+                ['17. Learning & Feedback', 'User behavior signals — accepted answers, ignored documents, correction events — adjust retrieval weighting. The brain improves continuously without manual retuning.'],
+                ['18. Observability', 'Logs, metrics, traces, dead letter queue + replay, deployment versioning, model management. Enables operational troubleshooting and reliability engineering.'],
+                ['19. Governance & Audit', 'Records provenance, access, transformations, model processing. Immutable lineage. Enterprise-grade compliance evidence for every knowledge object.'],
+              ].map(([step, desc], i) => (
+                <div key={i} className="flex gap-4 p-4 rounded-xl bg-[#111827] border border-[#1E2D4A]">
+                  <div className="shrink-0 w-36 text-sm font-bold text-[#34D399]">{step}</div>
+                  <div className="text-[#CBD5E1] text-sm leading-relaxed">{desc}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* ── Flow 2: Runtime Query Execution ── */}
+          <div className="mb-12">
+            <div className="max-w-[720px] mb-10">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#60A5FA]/10 border border-[#60A5FA]/20 text-[#60A5FA] text-xs font-semibold mb-6 tracking-wide uppercase">Flow 2 · Runtime Execution</div>
+              <h2 className="text-3xl lg:text-4xl font-extrabold tracking-tight text-white mb-4">How a real enterprise question gets answered</h2>
+              <p className="text-[#CBD5E1] text-lg font-medium mb-4">"I'm trying to understand the intent of Epic E123, what dependencies it has, which systems it can impact, and what risks may exist."</p>
+              <p className="text-[#94A3B8] leading-relaxed">This walkthrough traces a single query through all 26 steps — from the moment it hits the surface to the final grounded response delivered back to the user. It demonstrates trust-weighted evidence, evidence reconciliation, and multi-source reasoning in action.</p>
+            </div>
+            <div className="space-y-3">
+              {[
+                ['1. Query Entry', 'Surface Layer', 'User query enriched with identity, role, team, tenant, project, repository context, session ID. Same query from a PM vs Security Engineer gets different evidence visibility and answer style.'],
+                ['2. Agent Selection', 'Business Flow Analyzer', 'Recognizes this as enterprise planning + impact analysis (not coding, debugging, or incident response). Sets domain: Checkout. Audience: Architect/PM. Scope: Enterprise impact.'],
+                ['3. Session Memory', 'Agent Mini-Memory', 'Checks: Was Epic E123 already discussed? Are dependency graphs cached? Does user prefer concise or detailed? Avoids redundant retrievals and preserves conversational continuity.'],
+                ['4. Intent Understanding', 'Shared Brain', 'Identifies four simultaneous intents: understand epic purpose, identify technical dependencies, identify downstream impacted systems, identify operational and implementation risks.'],
+                ['5. Trust Policy', 'Planner/Router', 'Establishes evidence hierarchy before any retrieval: Runtime telemetry > Source code > API contracts > CMDB > Jira > Confluence. If docs conflict with code, prefer code but report the discrepancy.'],
+                ['6. Task Decomposition', 'Task Decomposition', 'Breaks into 9 investigative tasks: epic metadata, business objectives/ADRs, code-level deps, runtime deps, ownership/criticality, downstream impact graph, historical issues, evidence reconciliation, executive + technical synthesis.'],
+                ['7. Workflow Orchestration', 'Workflow Engine', 'Runs Jira + Confluence + Git + API registry + Runtime topology + CMDB queries in parallel. After dependencies known: graph expansion → risk analysis → evidence reconciliation → final synthesis.'],
+                ['8. Tool Selection', 'Tool Selection', 'Epic metadata → Jira. Business intent → ADR Repository. Service calls → Git Code Index. API deps → OpenAPI Registry. Runtime topology → OTel/Dynatrace. Ownership → CMDB. Historical → Splunk.'],
+                ['9-14. Multi-Source Retrieval', 'Systems of Record', 'Jira: Epic title, description, linked stories, labels. Confluence: Architecture pages, ADRs (marked advisory — freshness uncertain). Git: imports, gRPC stubs, REST clients, Kafka topics (strongest code evidence). API Registry: OpenAPI/protobuf contracts. OTel/Dynatrace: Actual production call graph — highest-confidence operational evidence. CMDB: Owners, support groups, criticality, escalation contacts.'],
+                ['15-17. Hybrid Retrieval + Graph', 'Enterprise Cognition', 'BM25 finds exact identifiers ("E123", service names). Vector search finds semantically related content ("checkout modernization" even without E123). Graph traversal discovers transitive dependencies — PaymentService → SettlementService, FraudService → Risk Event Pipeline — that no documentation lists.'],
+                ['18. Reranking', 'Cross-Encoder', 'Architecture overview drops from rank #1→#4. Dependency graph rises #5→#1. Runtime impact analysis rises #8→#2. Pushes dependency + runtime evidence above generic pages before the LLM sees context.'],
+                ['19. Context Assembly', 'Context Assembler', 'Builds evidence package ordered by confidence: Tier 1 (runtime-confirmed), Tier 2 (code-confirmed), Tier 3 (organizational metadata), Tier 4 (documentation). LLM reasons from strongest evidence first.'],
+                ['20-21. Reasoning + Reconciliation', 'Synthesis/Critic', 'Specialist agents verify completeness, explain downstream impact, detect contradictions. Key finding: Confluence says "Checkout integrates only with PaymentService." Code imports FraudClient. Runtime shows FraudService called in production. System marks documentation as stale and records the discrepancy.'],
+                ['22-23. Policy + Quality', 'Policy & Evaluation', 'RBAC check, environment visibility, sensitive service names, compliance policies. Scores groundedness, completeness, contradiction handling, policy compliance, evidence coverage.'],
+                ['24-25. Observability + Audit', 'Trust & Operations', 'Records execution trace, tool calls, retrieval sources, reranking scores, latency, token usage. Records who asked, what evidence was used, which systems were accessed, final confidence, policy decisions.'],
+                ['26. Response', 'Surface Layer', 'Delivers: Epic E123 modernizes checkout orchestration. Highest-confidence dependencies: PaymentService, FraudService, SettlementService (code + runtime confirmed). Operational risk: FraudService has elevated incident frequency in last 30 days. Documentation note: Current Confluence diagrams do not reflect active FraudService and SettlementService integrations.'],
+              ].map(([step, component, desc], i) => (
+                <div key={i} className="flex gap-4 p-4 rounded-xl bg-[#111827] border border-[#1E2D4A]">
+                  <div className="shrink-0 w-44">
+                    <div className="text-sm font-bold text-[#60A5FA]">{step}</div>
+                    <div className="text-xs text-[#94A3B8] mt-0.5">{component}</div>
+                  </div>
+                  <div className="text-[#CBD5E1] text-sm leading-relaxed">{desc}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* ── Download ── */}
+          <div className="p-8 rounded-2xl bg-gradient-to-r from-[#6366F1]/10 to-[#8B5CF6]/10 border border-[#6366F1]/20 text-center">
+            <h3 className="text-xl font-bold text-white mb-2">Download the complete flow documentation</h3>
+            <p className="text-[#94A3B8] text-sm mb-4">Both flows in detail — 19-step knowledge creation pipeline and 26-step runtime query execution — as a reference document for your team.</p>
+            <a href="/Brain-Overall-Logic.docx" download className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white font-semibold text-sm hover:opacity-90 transition-opacity">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Download Brain-Overall-Logic.docx
+            </a>
           </div>
         </div>
       </section>
